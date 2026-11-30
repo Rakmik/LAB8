@@ -1,0 +1,10 @@
+{
+  "name": "print-queue-orm",
+  "version-string": "1.0.0",
+  "description": "Lab 8, variant 6: print queue management (User 1 : N PrintJob)",
+  "dependencies": [
+    "sqlite3",
+    "sqlite-orm"
+  ],
+  "builtin-baseline": "74e6536215718009aae747d86d84b78376bf9e09"
+}
