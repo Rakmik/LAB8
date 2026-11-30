@@ -1,0 +1,176 @@
+Лабораторна робота 8. Варіант 6: Система керування чергою друку
+User (користувач) 1 : N PrintJob (документ друку)
+
+==================================================================
+ 1. SQLite C API (без ORM)
+==================================================================
+SQLite version: 3.50.4
+База даних printqueue_capi.db відкрита
+Таблицю User створено (CREATE TABLE IF NOT EXISTS)
+INSERT через sqlite3_prepare_v2/bind/step, новий ID: 1
+SELECT за ID -> знайдено:
+ID  | Login         | Full name         | Department | Quota | Registered
+1   | o.lysenko     | Oksana Lysenko    | Finance    | 400   | 2026-11-01
+SELECT за ID 999 -> запис відсутній (std::nullopt)
+Повторний INSERT з тим самим login відхилено: UNIQUE constraint failed: User.login
+
+==================================================================
+ 2. ORM sqlite_orm: insert() і get_optional()
+==================================================================
+storage.insert() повернув ID: 1
+storage.get_optional<User>(1) -> знайдено:
+ID  | Login         | Full name         | Department | Quota | Registered
+1   | o.lysenko     | Oksana Lysenko    | Finance    | 400   | 2026-11-01
+get_optional(999) -> запис відсутній
+
+==================================================================
+ 3. Зв'язок 1:N User -> PrintJob
+==================================================================
+Додано користувача, ID: 2
+
+--- Документи користувача (WHERE userId = 2) ---
+ID  | User | File                 | Printer       | Pages | Copies | Pr | Status    | Submitted
+1   | 2    | waybill_0112.pdf     | HP-LaserJet-1 | 2     | 3      | 3  | printed   | 2026-11-01 10:05
+2   | 2    | stock_list.xlsx      | Canon-iR-2    | 14    | 1      | 2  | queued    | 2026-11-01 10:20
+
+--- Перевірка FOREIGN KEY: документ неіснуючого користувача (userId = -1) ---
+Вставку відхилено: FOREIGN KEY constraint failed: constraint failed
+
+--- Перевірка CHECK: кількість сторінок 0 ---
+Вставку відхилено: CHECK constraint failed: pages: constraint failed
+
+==================================================================
+ 4. Repository: CRUD через IUserRepository
+==================================================================
+
+--- CREATE ---
+Додано користувача, ID: 3
+
+--- READ (findById) ---
+ID  | Login         | Full name         | Department | Quota | Registered
+3   | n.hrytsenko   | Natalia Hrytsenko | Legal      | 400   | 2026-11-02
+
+--- UPDATE (department: Legal -> Finance, pageQuota: 400 -> 600) ---
+update() -> true
+ID  | Login         | Full name         | Department | Quota | Registered
+3   | n.hrytsenko   | Natalia Hrytsenko | Finance    | 600   | 2026-11-02
+update() неіснуючого запису (ID 777) -> false
+
+--- READ ALL (findAll) ---
+ID  | Login         | Full name         | Department | Quota | Registered
+1   | o.lysenko     | Oksana Lysenko    | Finance    | 400   | 2026-11-01
+2   | v.tkachenko   | Viktor Tkachenko  | Logistics  | 250   | 2026-11-01
+3   | n.hrytsenko   | Natalia Hrytsenko | Finance    | 600   | 2026-11-02
+
+--- READ (findByDepartment = "Finance") ---
+ID  | Login         | Full name         | Department | Quota | Registered
+3   | n.hrytsenko   | Natalia Hrytsenko | Finance    | 600   | 2026-11-02
+1   | o.lysenko     | Oksana Lysenko    | Finance    | 400   | 2026-11-01
+
+--- DELETE ---
+remove(3) -> true
+Запис існує після видалення: false
+remove(777) неіснуючого -> false
+remove(2) користувача з документами відхилено: FOREIGN KEY constraint failed: constraint failed
+Тестову базу printqueue.db підготовлено: 5 користувачів, 15 документів друку
+
+==================================================================
+ 5. Запити: фільтрація, сортування, LIMIT
+==================================================================
+
+--- 5.1 Поточна черга друку (WHERE status = 'queued' ORDER BY priority DESC, submittedAt) ---
+ID  | User | File                 | Printer       | Pages | Copies | Pr | Status    | Submitted
+7   | 2    | badge_list.xlsx      | HP-LaserJet-1 | 2     | 5      | 5  | queued    | 2026-11-25 09:05
+3   | 1    | tax_forms.pdf        | HP-LaserJet-1 | 6     | 3      | 4  | queued    | 2026-11-25 08:45
+10  | 3    | campaign_plan.docx   | Canon-iR-2    | 22    | 2      | 3  | queued    | 2026-11-25 10:40
+14  | 5    | test_report.pdf      | Canon-iR-2    | 18    | 2      | 3  | queued    | 2026-11-25 11:00
+
+--- 5.2 Користувачі за залишком квоти (ORDER BY pageQuota DESC, fullName) ---
+ID  | Login         | Full name         | Department | Quota | Registered
+5   | d.melnyk      | Dmytro Melnyk     | IT         | 1000  | 2026-10-20
+2   | i.petrenko    | Ivan Petrenko     | IT         | 1000  | 2026-09-01
+3   | m.shevchenko  | Maria Shevchenko  | Marketing  | 800   | 2026-09-15
+1   | o.kovalenko   | Olena Kovalenko   | Accounting | 500   | 2026-09-01
+4   | a.bondar      | Andrii Bondar     | HR         | 300   | 2026-10-01
+
+--- 5.3 Три найбільші документи за кількістю сторінок (ORDER BY pages DESC LIMIT 3) ---
+ID  | User | File                 | Printer       | Pages | Copies | Pr | Status    | Submitted
+4   | 2    | server_logs.txt      | Canon-iR-2    | 120   | 1      | 1  | failed    | 2026-11-24 10:00
+6   | 2    | manual_v2.pdf        | Canon-iR-2    | 86    | 1      | 2  | printing  | 2026-11-25 09:00
+13  | 5    | api_spec.pdf         | Canon-iR-2    | 64    | 1      | 2  | printed   | 2026-11-24 16:10
+
+--- 5.4 Термінові активні завдання (priority >= 4 AND status IN queued/printing) ---
+ID  | User | File                 | Printer       | Pages | Copies | Pr | Status    | Submitted
+3   | 1    | tax_forms.pdf        | HP-LaserJet-1 | 6     | 3      | 4  | queued    | 2026-11-25 08:45
+7   | 2    | badge_list.xlsx      | HP-LaserJet-1 | 2     | 5      | 5  | queued    | 2026-11-25 09:05
+9   | 3    | poster_a3.png        | Epson-Color-3 | 1     | 10     | 5  | printing  | 2026-11-25 10:15
+
+==================================================================
+ 6. Агрегатні функції та GROUP BY
+==================================================================
+COUNT(*) документів друку:              15
+TOTAL(pages) сторінок у документах:     411.0
+AVG(pages) надрукованих документів:     25.2
+MAX(copies) у одному документі:         20.0
+TOTAL(pageQuota) залишок квот:          3600.0
+
+--- 6.1 Кількість документів за статусом (GROUP BY status) ---
+cancelled: 1
+failed: 2
+printed: 6
+printing: 2
+queued: 4
+
+--- 6.2 Навантаження принтерів: документів і сторінок (GROUP BY printerName) ---
+Canon-iR-2: 6 док., сторінок 313.0, у середньому 52.2
+Epson-Color-3: 3 док., сторінок 18.0, у середньому 6.0
+HP-LaserJet-1: 6 док., сторінок 80.0, у середньому 13.3
+
+--- 6.3 Користувачі з 3 і більше документами (GROUP BY userId HAVING COUNT >= 3) ---
+Користувач ID 1: 3 документів
+Користувач ID 2: 4 документів
+Користувач ID 3: 3 документів
+Користувач ID 5: 3 документів
+
+==================================================================
+ 7. Об'єднання таблиць INNER JOIN
+==================================================================
+
+--- 7.1 Документи, що не надрукувалися, з ПІБ користувача (JOIN + WHERE status = 'failed') ---
+Ivan Petrenko (IT) | server_logs.txt | Canon-iR-2
+Dmytro Melnyk (IT) | photo_id.jpg | Epson-Color-3
+
+--- 7.2 Зведення по підрозділах: документів і сторінок (JOIN + GROUP BY department) ---
+Accounting | документів: 3 | сторінок: 66.0
+HR | документів: 2 | сторінок: 12.0
+IT | документів: 7 | сторінок: 294.0
+Marketing | документів: 3 | сторінок: 39.0
+
+==================================================================
+ 8.1 Транзакція: постановка документа в чергу зі списанням квоти (COMMIT)
+==================================================================
+До транзакції   : квота a.bondar = 300, PrintJob = 15
+COMMIT виконано: документ ID 16, списано сторінок 30
+Після транзакції: квота a.bondar = 270, PrintJob = 16
+ID  | User | File                 | Printer       | Pages | Copies | Pr | Status    | Submitted
+16  | 4    | staff_schedule.pdf   | HP-LaserJet-1 | 10    | 3      | 3  | queued    | 2026-11-26 09:00
+
+==================================================================
+ 8.2 Транзакція з помилкою в другій операції (ROLLBACK)
+==================================================================
+До транзакції   : квота a.bondar = 270, PrintJob = 16
+Помилка другої операції: CHECK constraint failed: ("priority" >= 1) AND ("priority" <= 5): constraint failed
+Транзакцію скасовано (ROLLBACK)
+Після транзакції: квота a.bondar = 270, PrintJob = 16
+Документ "broken_job.pdf" у черзі: false
+
+==================================================================
+ 8.3 Ті самі операції БЕЗ явної транзакції
+==================================================================
+До операцій     : квота a.bondar = 270, PrintJob = 0
+Помилка другої операції: CHECK constraint failed: ("priority" >= 1) AND ("priority" <= 5): constraint failed
+Після операцій  : квота a.bondar = 210, PrintJob = 0
+Документ "broken_job.pdf" у черзі: false
+Наслідок: 60 сторінок списано з квоти, але документ у чергу не потрапив (неузгоджений стан)
+
+Демонстрацію завершено успішно.

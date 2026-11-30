@@ -1,0 +1,40 @@
+Получение сведений реестра из https://github.com/microsoft/vcpkg (HEAD)...
+Обнаружение хэша компилятора для триплета x64-windows...
+Найден компилятор: E:/visual studio/1/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/cl.exe
+Будут собраны и установлены следующие пакеты:
+    sqlite-orm:x64-windows@1.9.1 -- git+https://github.com/microsoft/vcpkg@bc8cbd8ea3c6b8e883dc338e94cdb3188539fed8
+    sqlite3[core,json1]:x64-windows@3.50.4 -- git+https://github.com/microsoft/vcpkg@66b97ff5a04f74e09b321708432721c5dca0c213
+  * vcpkg-cmake:x64-windows@2024-04-23 -- git+https://github.com/microsoft/vcpkg@e74aa1e8f93278a8e71372f1fa08c3df420eb840
+  * vcpkg-cmake-config:x64-windows@2024-05-23 -- git+https://github.com/microsoft/vcpkg@97a63e4bc1a17422ffe4eff71da53b4b561a7841
+Дополнительные пакеты (*) будут изменены для завершения этой операции.
+Восстановлено несколько (4) пакетов из C:\Users\vovav\AppData\Local\vcpkg\archives за 134 ms. Используйте --debug, чтобы увидеть больше деталей.
+Выполняется установка 1/4 vcpkg-cmake-config:x64-windows@2024-05-23…
+Затраченное время на обработку vcpkg-cmake-config:x64-windows: 6.38 ms
+vcpkg-cmake-config:x64-windows ABI пакета: 7305a68cc3348e43f065344959ac8585e72683cd5bb389e47adb19e571d80904
+Выполняется установка 2/4 vcpkg-cmake:x64-windows@2024-04-23…
+Затраченное время на обработку vcpkg-cmake:x64-windows: 7.41 ms
+vcpkg-cmake:x64-windows ABI пакета: b8594dbe60456bc3a50cc712d0013719fb23c302c5b07d2208356220afef9d42
+Выполняется установка 3/4 sqlite3[core,json1]:x64-windows@3.50.4…
+Затраченное время на обработку sqlite3:x64-windows: 17.6 ms
+sqlite3:x64-windows ABI пакета: 56ba7eb671cdbe807e807a80118ed8f54558cc887088f1ae25d95d5635cd5446
+Выполняется установка 4/4 sqlite-orm:x64-windows@1.9.1…
+Затраченное время на обработку sqlite-orm:x64-windows: 8.52 ms
+sqlite-orm:x64-windows ABI пакета: 2a53337623fca1316a0eb9ad5010c1f5111c2c3944c75e21b2780efc4941347b
+Установленные содержимое предоставляется вам по лицензии владельцами этого содержимого. Корпорация Майкрософт не несет ответственности за пакеты сторонних производителей и не предоставляет лицензии на такие пакеты.
+В пакетах, установленных в этой установке vcpkg, объявлены следующие лицензии:
+(AGPL-3.0-or-later OR MIT)
+MIT
+blessing
+sqlite3 provides pkgconfig bindings.
+sqlite3 provides CMake targets:
+
+    find_package(unofficial-sqlite3 CONFIG REQUIRED)
+    target_link_libraries(main PRIVATE unofficial::sqlite3::sqlite3)
+
+sqlite-orm предоставляет целевые объекты CMake:
+
+  # этот элемент создан эвристически и может быть неверным
+  find_package(SqliteOrm CONFIG REQUIRED)
+  target_link_libraries(main PRIVATE sqlite_orm::sqlite_orm)
+
+Все запрошенные установки успешно завершены за: 45.6 ms
